@@ -1,4 +1,5 @@
 PV = "2026.9.0"
+SRC_URI[sha256sum] = "0f08147951c8cb31d844c3547d631053b127863b60be04cf06e121333ee0e2fe"
 
 RDEPENDS:${PN} += " \
 	python3-dask \
