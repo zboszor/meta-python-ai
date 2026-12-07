@@ -1,0 +1,14 @@
+Signed-off-by: Zoltán Böszörményi <zboszor@gmail.com>
+Upstream-Status: Inappropriate [oe specific]
+
+--- imgcat-0.6.0/setup.py.old	2026-12-07 13:39:55.358188042 +0100
++++ imgcat-0.6.0/setup.py	2026-12-07 13:40:08.113243285 +0100
+@@ -66,7 +66,7 @@
+     python_requires='>=3.6',
+     install_requires=install_requires,
+     extras_require={'test': tests_requires},
+-    setup_requires=['pytest-runner<5.0'],
++    setup_requires=['pytest-runner'],
+     tests_require=tests_requires,
+     entry_points={
+         'console_scripts': ['imgcat=imgcat:main'],
