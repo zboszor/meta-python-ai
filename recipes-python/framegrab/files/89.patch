@@ -1,0 +1,268 @@
+From 05e282fe5293831699620363df81b9f4e37fdcb0 Mon Sep 17 00:00:00 2001
+From: kaburagisec <satpamsiberindo@gmail.com>
+Date: Sat, 25 Oct 2025 13:56:17 +0700
+Subject: [PATCH 1/3] Replace 'wsdiscovery' and 'onvif-zeep' with
+ 'onvif-python' for better ONVIF device discovery and device handling
+
+Upstream-Status: Submitted [https://github.com/groundlight/framegrab/pull/89]
+---
+ pyproject.toml                  |  3 +--
+ src/framegrab/grabber.py        |  4 ---
+ src/framegrab/rtsp_discovery.py | 45 +++++++++++++++++----------------
+ test/test_rtsp_discovery.py     | 30 +++++++++++++++-------
+ 4 files changed, 45 insertions(+), 37 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 023c426..4571ec4 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -15,8 +15,7 @@ pyyaml = "^6.0.2"
+ imgcat = "^0.5.0"
+ click = "^8.1.6"
+ ascii-magic = "^2.3.0"
+-wsdiscovery = "^2.0.0"
+-onvif-zeep = "^0.2.12"
++onvif-python = "^0.1.7"
+ pydantic = "^2.9.2"
+ pyrealsense2 = { version = "^2.55.1.6486", optional = true }
+ picamera2 = { version = ">=0.3.21", optional = true }
+diff --git a/src/framegrab/grabber.py b/src/framegrab/grabber.py
+index 87eceeb..638a2ac 100644
+--- a/src/framegrab/grabber.py
++++ b/src/framegrab/grabber.py
+@@ -31,10 +31,6 @@
+ from .rtsp_discovery import AutodiscoverMode, RTSPDiscovery
+ from .unavailable_module import UnavailableModuleOrObject
+ 
+-# The wsdiscovery packages calls logging.basicConfig, which will wipe out any logging config
+-# that framegrab users have set, which is not good. To clear the config that wsdiscovery sets, we
+-# will run the following
+-# I made a PR to fix this aspect of python-ws-discovery: https://github.com/andreikop/python-ws-discovery/pull/89
+ root_logger = logging.getLogger()
+ if root_logger.hasHandlers():
+     root_logger.handlers.clear()
+diff --git a/src/framegrab/rtsp_discovery.py b/src/framegrab/rtsp_discovery.py
+index a74cd4d..543ea17 100644
+--- a/src/framegrab/rtsp_discovery.py
++++ b/src/framegrab/rtsp_discovery.py
+@@ -4,10 +4,8 @@
+ from enum import Enum
+ from typing import List, Optional
+ 
+-from onvif import ONVIFCamera
++from onvif import ONVIFClient, ONVIFDiscovery
+ from pydantic import BaseModel
+-from wsdiscovery import QName
+-from wsdiscovery.discovery import ThreadedWSDiscovery as WSDiscovery
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -16,6 +14,8 @@
+ DEFAULT_CREDENTIALS = [
+     ("admin", "admin"),
+     ("", ""),
++    ("admin", "admin123"),
++    ("admintapo", "admin123"),
+     ("admin", ""),
+     ("root", "camera"),
+     ("root", "root"),
+@@ -72,14 +72,14 @@ class RTSPDiscovery:
+     @classmethod
+     def _get_wsd(cls):
+         """
+-        Get the WSDiscovery instance, creating it if it doesn't exist.
++        Get the ONVIFDiscovery instance, creating it if it doesn't exist.
+ 
+         Returns:
+-        WSDiscovery: The WSDiscovery instance.
++        ONVIFDiscovery: The ONVIFDiscovery instance.
+         """
+ 
+         if cls._wsd_instance is None:
+-            cls._wsd_instance = WSDiscovery()
++            cls._wsd_instance = ONVIFDiscovery()
+         return cls._wsd_instance
+ 
+     @staticmethod
+@@ -87,7 +87,7 @@ def discover_onvif_devices(
+         auto_discover_mode: AutodiscoverMode = AutodiscoverMode.ip_only,
+     ) -> List[ONVIFDeviceInfo]:
+         """
+-        Uses WSDiscovery to find ONVIF supported devices.
++        Uses ONVIFDiscovery to find ONVIF supported devices.
+ 
+         Parameters:
+         auto_discover_mode (AutodiscoverMode, optional): Options to try different default credentials stored in DEFAULT_CREDENTIALS.
+@@ -104,7 +104,7 @@ def discover_onvif_devices(
+         """
+ 
+         device_ips = []
+-        logger.debug("Starting WSDiscovery for ONVIF devices")
++        logger.debug("Starting ONVIFDiscovery for ONVIF devices")
+ 
+         if auto_discover_mode == AutodiscoverMode.off:
+             logger.debug("ONVIF device discovery disabled")
+@@ -112,24 +112,25 @@ def discover_onvif_devices(
+ 
+         try:
+             wsd = RTSPDiscovery._get_wsd()
+-            wsd.start()
+-            types = [QName("http://www.onvif.org/ver10/network/wsdl", "NetworkVideoTransmitter")]
+-            ret = wsd.searchServices(types=types)
++            types = "NetworkVideoTransmitter"
++            ret = wsd.discover(search=types) # search in Scopes and Types
+             for service in ret:
+-                xaddr = service.getXAddrs()[0]
+-                parsed_url = urllib.parse.urlparse(xaddr)
+-                ip = parsed_url.hostname
+-                port = parsed_url.port or 80  # Use the default port 80 if not specified
++                xaddr = service['xaddrs'][0]
++                # Use the host and port directly from the service info if available
++                ip = service.get('host') or urllib.parse.urlparse(xaddr).hostname
++                port = service.get('port') or urllib.parse.urlparse(xaddr).port or 80
+ 
+-                logger.debug(f"Found ONVIF service at {xaddr}")
++                logger.debug(f"Found ONVIF service at {xaddr} (IP: {ip}, Port: {port})")
+                 device_ip = ONVIFDeviceInfo(ip=ip, port=port, username="", password="", xaddr=xaddr, rtsp_urls=[])
+ 
+                 if auto_discover_mode is not AutodiscoverMode.ip_only:
+                     RTSPDiscovery._try_logins(device=device_ip, auto_discover_mode=auto_discover_mode)
+ 
+                 device_ips.append(device_ip)
+-        finally:
+-            wsd.stop()  # This is supposed to clean up the threads but it doesn't seem to work, sock is still open after running this
++        except Exception as e:
++            logger.error(f"Error discovering device: {e}", exc_info=True)
++            #ONVIFDiscovery no need to stop, because it closes sockets automatically
++            #wsd.stop()  # This is supposed to clean up the threads but it doesn't seem to work, sock is still open after running this
+ 
+         return device_ips
+ 
+@@ -148,9 +149,9 @@ def generate_rtsp_urls(device: ONVIFDeviceInfo) -> List[str]:
+         rtsp_urls = []
+         try:
+             # Assuming port 80, adjust if necessary
+-            cam = ONVIFCamera(device.ip, device.port, device.username, device.password)
++            cam = ONVIFClient(device.ip, device.port, device.username, device.password)
+             # Create media service
+-            media_service = cam.create_media_service()
++            media_service = cam.media()
+             # Get profiles
+             profiles = media_service.GetProfiles()
+             stream_setup = {
+@@ -160,7 +161,7 @@ def generate_rtsp_urls(device: ONVIFDeviceInfo) -> List[str]:
+ 
+             # For each profile, get the RTSP URL
+             for profile in profiles:
+-                stream_uri = media_service.GetStreamUri({"StreamSetup": stream_setup, "ProfileToken": profile.token})
++                stream_uri = media_service.GetStreamUri(StreamSetup=stream_setup, ProfileToken=profile.token)
+                 rtsp_urls.append(stream_uri.Uri)
+         except Exception as e:
+             msg = str(e).lower()
+@@ -201,7 +202,7 @@ def _try_logins(device: ONVIFDeviceInfo, auto_discover_mode: AutodiscoverMode) -
+             return False
+ 
+         if auto_discover_mode == AutodiscoverMode.light:
+-            credentials = DEFAULT_CREDENTIALS[:2]
++            credentials = DEFAULT_CREDENTIALS[:4] # Try first 4 credentials
+ 
+         for username, password in credentials:
+             logger.debug(f"Trying {username}:{password} for device IP {device.ip}")
+diff --git a/test/test_rtsp_discovery.py b/test/test_rtsp_discovery.py
+index 448b28b..aa26187 100644
+--- a/test/test_rtsp_discovery.py
++++ b/test/test_rtsp_discovery.py
+@@ -1,22 +1,34 @@
+ import unittest
+ 
+-from wsdiscovery.service import Service
+-from unittest.mock import patch
++from unittest.mock import patch, MagicMock
+ from framegrab.rtsp_discovery import RTSPDiscovery, ONVIFDeviceInfo, AutodiscoverMode
+ 
+ 
+ class TestRTSPDiscovery(unittest.TestCase):
+     def test_discover_camera_ips(self):
+-        service = Service(
+-            types="", scopes="", xAddrs=["http://localhost:8080"], epr="", instanceId=""
+-        )
++        mock_discovery_result = [
++            {
++                'epr': 'urn:uuid:test-device-1',
++                'types': ['dn:NetworkVideoTransmitter', 'tds:Device'],
++                'scopes': ['onvif://www.onvif.org/type/NetworkVideoTransmitter'],
++                'xaddrs': ['http://localhost:8080/onvif/device_service'],
++                'host': 'localhost',
++                'port': 8080,
++                'use_https': False
++            }
++        ]
++        
+         with patch(
+-            "wsdiscovery.discovery.ThreadedWSDiscovery.searchServices",
+-            return_value=[service],
+-        ) as mock_camera_ips:
++            "framegrab.rtsp_discovery.RTSPDiscovery._get_wsd"
++        ) as mock_get_wsd:
++            # Mock ONVIFDiscovery instance
++            mock_discovery_instance = MagicMock()
++            mock_discovery_instance.discover.return_value = mock_discovery_result
++            mock_get_wsd.return_value = mock_discovery_instance
++            
+             devices = RTSPDiscovery.discover_onvif_devices()
+ 
+-            assert devices[0].xaddr == "http://localhost:8080"
++            assert devices[0].xaddr == "http://localhost:8080/onvif/device_service"
+ 
+     def test_generate_rtsp_urls(self):
+         device = ONVIFDeviceInfo(ip="0")
+
+From 6304024d0e1dc91a9631c9880b2b7981d674b8cf Mon Sep 17 00:00:00 2001
+From: kaburagisec <satpamsiberindo@gmail.com>
+Date: Wed, 12 Nov 2025 00:59:38 +0700
+Subject: [PATCH 2/3] Remove redundant root logger handler clearing from
+ grabber.py
+
+---
+ src/framegrab/grabber.py | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/src/framegrab/grabber.py b/src/framegrab/grabber.py
+index 638a2ac..1131158 100644
+--- a/src/framegrab/grabber.py
++++ b/src/framegrab/grabber.py
+@@ -31,10 +31,6 @@
+ from .rtsp_discovery import AutodiscoverMode, RTSPDiscovery
+ from .unavailable_module import UnavailableModuleOrObject
+ 
+-root_logger = logging.getLogger()
+-if root_logger.hasHandlers():
+-    root_logger.handlers.clear()
+-
+ logger = logging.getLogger(__name__)
+ 
+ # Create a logger for this module
+
+From ac0cc183056fab18b16fda5caf4eb87eac3606d0 Mon Sep 17 00:00:00 2001
+From: kaburagisec <satpamsiberindo@gmail.com>
+Date: Wed, 12 Nov 2025 01:01:03 +0700
+Subject: [PATCH 3/3] Remove unnecessary comments regarding ONVIFDiscovery
+ socket cleanup in RTSPDiscovery class
+
+---
+ src/framegrab/rtsp_discovery.py | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/src/framegrab/rtsp_discovery.py b/src/framegrab/rtsp_discovery.py
+index 543ea17..4b64269 100644
+--- a/src/framegrab/rtsp_discovery.py
++++ b/src/framegrab/rtsp_discovery.py
+@@ -129,8 +129,6 @@ def discover_onvif_devices(
+                 device_ips.append(device_ip)
+         except Exception as e:
+             logger.error(f"Error discovering device: {e}", exc_info=True)
+-            #ONVIFDiscovery no need to stop, because it closes sockets automatically
+-            #wsd.stop()  # This is supposed to clean up the threads but it doesn't seem to work, sock is still open after running this
+ 
+         return device_ips
+ 
