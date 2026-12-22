@@ -7,7 +7,7 @@ DEPENDS = "python3-setuptools-scm-native python3-wheel-native"
 PYPI_PACKAGE = "url_normalize"
 
 inherit pypi python_setuptools_build_meta
-SRC_URI[sha256sum] = "1655cd214159d9d47dc37aa6ce993c2149da44fa35cac6bafd90036a4eda3ac3"
+SRC_URI[sha256sum] = "138912833c0005ec77e756ec220590f8971ff046227280790ceb00f5ab9d56b6"
 
 RDEPENDS:${PN} = " \
 	python3-idna \
