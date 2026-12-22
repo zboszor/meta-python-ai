@@ -4,8 +4,10 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=76a50c3a435c21e0f6c546b5a39fbdc2"
 
 PYPI_PACKAGE = "aiobotocore"
 
-inherit pypi python_setuptools_build_meta
-SRC_URI[sha256sum] = "c64d871ed5491a6571948dd48eabd185b46c6c23b64e3afd0c059fc7593ada30"
+inherit pypi python_hatchling
+
+DEPENDS += "python3-hatch-fancy-pypi-readme-native"
+SRC_URI[sha256sum] = "35480ef11c51e23087273b85d97f80da2f356a46ce5f3fb88e24483cd343ffdb"
 
 RDEPENDS:${PN} = " \
 	python3-aiohttp \
