@@ -11,7 +11,7 @@ PYPI_PACKAGE = "numba"
 
 inherit pypi cmake setuptools3
 
-SRC_URI[sha256sum] = "b900e63a0e26c05ea9a6d5a3a5a0a177cb64c5011887bf43edb8c3ed2c38d363"
+SRC_URI[sha256sum] = "9de461812470173a14eeb7e0bbd27c897dffe835402a33861166842fc5f6ea57"
 
 export NUMBA_DISABLE_TBB = "1"
 
