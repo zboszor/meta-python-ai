@@ -15,6 +15,6 @@ require ${BPN}-crates.inc
 # obstore needs these:
 # git+https://github.com/alex/pyo3-file
 # git+https://github.com/apache/arrow-rs-object-store
-do_compile[network] = "1"
+do_compile[network] = True
 
 INSANE_SKIP:${PN} = "already-stripped"

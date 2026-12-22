@@ -14,7 +14,7 @@ SRCREV = "e333e155ade91578fbc2b0de059eec6483cb675d"
 export CMAKE_ARGS = "-DCMAKE_TOOLCHAIN_FILE=${WORKDIR}/toolchain.cmake"
 export VERBOSE = "1"
 
-do_compile[network] = "1"
+do_compile[network] = True
 
 do_compile:append () {
 	sed -i \
