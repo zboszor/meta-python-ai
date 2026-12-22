@@ -11,7 +11,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=2ee41112a44fe7014dce33e26468ba93"
 
 inherit pypi python_setuptools_build_meta
 
-SRC_URI[sha256sum] = "e7b8fcc123da442449da8a2be65b3e60a3d8cfb2b26a52f7b3c6f9f8e84cbdf0"
+SRC_URI[sha256sum] = "f3d314908d866b577ee6b74ed432c21e565c4c4dbd640ef3fd5e0da30fa13a98"
 
 RDEPENDS:${PN} += " \
 	python3-botocore \
