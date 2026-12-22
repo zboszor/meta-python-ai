@@ -11,6 +11,6 @@ SRC_URI += "file://0001-polars-runtime-32-Don-t-use-nightly-build.patch"
 
 require ${BPN}-crates.inc
 
-do_compile[network] = "1"
+do_compile[network] = True
 
 INSANE_SKIP:${PN}-dbg = "buildpaths"

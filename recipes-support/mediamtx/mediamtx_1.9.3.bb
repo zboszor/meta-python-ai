@@ -28,7 +28,7 @@ do_configure:prepend () {
 	find ${S} -type d -exec chmod u+wx {} \;
 }
 
-do_compile[network] = "1"
+do_compile[network] = True
 
 do_compile:prepend () {
 	go generate ./...
