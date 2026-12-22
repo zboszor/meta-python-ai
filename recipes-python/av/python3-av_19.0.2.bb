@@ -6,6 +6,6 @@ DEPENDS = "python3-cython-native ffmpeg"
 
 inherit pypi python_setuptools_build_meta pkgconfig
 
-SRC_URI[sha256sum] = "f04d31a42570cb8ec8216569b94491e91848cdac2ac8e7591c6141fda6cc86ee"
+SRC_URI[sha256sum] = "bebbc52598886480f4d861c575dc2b020785d6c04e1308680ddcc545e1b94c66"
 
 RDEPENDS:${PN} = "ffmpeg"
