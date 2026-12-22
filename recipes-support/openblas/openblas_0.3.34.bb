@@ -109,3 +109,7 @@ DEPENDS:remove:class-native = "libgfortran"
 BBCLASSEXTEND = "native"
 
 TOOLCHAIN = "gcc"
+
+# interface/gemm.c passes a function pointer of the wrong type to gemm_thread_mn
+# when it builds the bfloat16 functions for Arm.
+CFLAGS:append:aarch64 = " -Wno-error=incompatible-pointer-types"
