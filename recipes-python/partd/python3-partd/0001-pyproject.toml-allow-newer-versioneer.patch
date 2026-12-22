@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Sun, 20 Dec 2026 18:05:37 +0100
+Subject: [PATCH] pyproject.toml: allow newer versioneer
+
+The sdist already ships the generated partd/_version.py, so the build
+does not depend on the exact versioneer release. Accept 0.29 and newer
+instead of pinning ==0.29, so it builds with the versioneer 0.30 that
+meta-python provides.
+
+Upstream-Status: Pending
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+ pyproject.toml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 1eca1aa..8c77932 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools>=61.2", "versioneer[toml]==0.29"]
++requires = ["setuptools>=61.2", "versioneer[toml]>=0.29"]
+ build-backend = "setuptools.build_meta"
+ 
+ [project]
