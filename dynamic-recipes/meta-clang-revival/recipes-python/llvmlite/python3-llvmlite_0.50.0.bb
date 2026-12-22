@@ -10,7 +10,7 @@ PYPI_PACKAGE = "llvmlite"
 
 inherit pypi cmake setuptools3
 
-SRC_URI[sha256sum] = "543b19f9ef8f3c7c60d1468191e4ee1b1537bf9f8a3d56f64c0ddd98de92edd2"
+SRC_URI[sha256sum] = "f2a2cd6ec9ffcc1b7147dea0d7a49efebf17a2b434e0c2844fe175999d571eb4"
 
 CXXFLAGS += "-I${STAGING_INCDIR}/${PYTHON_DIR}"
 
