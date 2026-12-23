@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Thomas Roos <thomas@roosesweb.de>
+Date: Wed, 23 Dec 2026 02:33:07 +0100
+Subject: [PATCH] Use pycryptodome instead of pycryptodomex
+
+pycryptodome 4 is no longer released as pycryptodomex (the Cryptodome
+namespace). Import from the Crypto namespace of pycryptodome instead.
+
+Upstream-Status: Pending
+Signed-off-by: Thomas Roos <thomas@roosesweb.de>
+---
+ blobfile/_gcp.py | 6 +++---
+ pyproject.toml   | 2 +-
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/blobfile/_gcp.py b/blobfile/_gcp.py
+index 65cba10..b4687e7 100644
+--- a/blobfile/_gcp.py
++++ b/blobfile/_gcp.py
+@@ -50,9 +50,9 @@ def _b64encode(s: bytes) -> bytes:
+ 
+ 
+ def _sign(private_key: str, msg: bytes) -> bytes:
+-    from Cryptodome.Hash import SHA256
+-    from Cryptodome.PublicKey import RSA
+-    from Cryptodome.Signature import pkcs1_15
++    from Crypto.Hash import SHA256
++    from Crypto.PublicKey import RSA
++    from Crypto.Signature import pkcs1_15
+ 
+     key = RSA.import_key(private_key)
+     h = SHA256.new(msg)
+diff --git a/pyproject.toml b/pyproject.toml
+index f53f375..b926b18 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -7,7 +7,7 @@ requires-python = ">=3.10"
+ license = {text = "Public Domain"}
+ authors = [{name = "Christopher Hesse"}]
+ dependencies = [
+-    "pycryptodomex>=3.8",
++    "pycryptodome>=3.8",
+     "urllib3>=2",
+     "lxml>=4.9",
+     "filelock>=3.0",
