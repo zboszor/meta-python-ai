@@ -4,7 +4,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=bd7749a3307486a4d4bfefbc81c8b796"
 DEPENDS = " \
 	protobuf-native python3-pytorch-native python3-sympy-native \
 	python3-numpy python3-pillow python3-pytorch \
-	jpeg libpng ffmpeg \
+	jpeg libpng \
 "
 
 inherit cmake pkgconfig python3native setuptools3_legacy
@@ -51,7 +51,6 @@ RDEPENDS:${PN} += " \
 	python3-numpy \
 	python3-pillow \
 	python3-pytorch \
-	python3-av \
 "
 
 SKIP_FILEDEPS:${PN} = '1'
