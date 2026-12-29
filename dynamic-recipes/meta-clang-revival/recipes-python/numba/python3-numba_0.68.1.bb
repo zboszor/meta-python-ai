@@ -15,6 +15,10 @@ SRC_URI[sha256sum] = "9de461812470173a14eeb7e0bbd27c897dffe835402a33861166842fc5
 
 export NUMBA_DISABLE_TBB = "1"
 
+# Several extensions compile gufunc_scheduler.cpp to the same object file, which
+# a parallel build corrupts.
+PARALLEL_MAKE = ""
+
 RDEPENDS:${PN} = " \
 	python3-numpy \
 	python3-llvmlite \
